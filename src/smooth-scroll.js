@@ -167,8 +167,9 @@ export class SmoothScroll {
     const targetY = this.clampToRange(y);
 
     if (!this.isEnabled()) {
-      // Fully native mode (touch / reduced motion).
-      window.scrollTo({ top: targetY, behavior: this.calm.matches || this.mobile.matches ? 'auto' : 'smooth' });
+      // Fully native mode: reduced motion stays instant ('auto');
+      // mobile (non-calm) glides with the browser's own CSS smooth.
+      window.scrollTo({ top: targetY, behavior: this.calm.matches ? 'auto' : 'smooth' });
       this.wanted = targetY;
       this.eased = targetY;
       return;

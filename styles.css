@@ -743,15 +743,18 @@ main > .donate-section,
 
 /* Mobile / touch devices: plain native document flow. The desktop
    sticky-cover (parked hero + games section pulled up over a runway)
-   and CSS smooth scrolling are completely off here: hero is static
-   in flow, the stage has no extra runway height, the catalogue has
-   no negative margin or covering shadow, and anchors jump natively
-   (scroll-padding-top above still offsets the fixed header). This
-   uses the project's existing 768px mobile boundary (see main.js)
-   plus coarse-primary-pointer devices (phones/tablets in landscape),
-   so a fine-pointer desktop viewport is unaffected. */
+   is completely off here: hero is static in flow, the stage has no
+   extra runway height, and the catalogue has no negative margin or
+   covering shadow. Anchor jumps (e.g. "Explore Games" in the hero)
+   glide with the browser's own native CSS smooth scrolling — no JS
+   tween, no custom interception (scroll-padding-top above still
+   offsets the fixed header; finger scrolling stays native, and
+   prefers-reduced-motion below still forces auto). This uses the
+   project's existing 768px mobile boundary (see main.js) plus
+   coarse-primary-pointer devices (phones/tablets in landscape), so
+   a fine-pointer desktop viewport is unaffected. */
 @media (max-width: 768px), (pointer: coarse) {
-  html { scroll-behavior: auto; }
+  html { scroll-behavior: smooth; }
   .hero-stage { height: auto; }
   .hero { position: relative; top: auto; }
   .games-section { margin-top: 0; box-shadow: none; }
