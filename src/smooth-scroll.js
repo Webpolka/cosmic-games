@@ -22,6 +22,10 @@ export class SmoothScroll {
   constructor(options = {}) {
     this.fine = window.matchMedia('(pointer: fine)');
     this.calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+    // Mobile / touch viewports (existing 768px boundary from main.js):
+    // fully native scrolling — SmoothScroll never takes over, even if
+    // a narrow window or a coarse-pointer device reports a fine pointer.
+    this.mobile = window.matchMedia('(max-width: 768px), (pointer: coarse)');
 
     // Glide factor: 0.09 gives ~+23% longer/softer inertia tail vs the
     // previous 0.11 (≈0.9s → ≈1.1s settle for a one-screen flick),
@@ -41,9 +45,10 @@ export class SmoothScroll {
     this.handleResize = this.handleResize.bind(this);
   }
 
-  // The class is "in charge" only with a fine pointer and motion allowed.
+  // The class is "in charge" only with a fine pointer, motion allowed,
+  // and not on a mobile/touch viewport. Desktop behaviour unchanged.
   isEnabled() {
-    return this.fine.matches && !this.calm.matches;
+    return this.fine.matches && !this.calm.matches && !this.mobile.matches;
   }
 
   limit() {
@@ -163,7 +168,7 @@ export class SmoothScroll {
 
     if (!this.isEnabled()) {
       // Fully native mode (touch / reduced motion).
-      window.scrollTo({ top: targetY, behavior: this.calm.matches ? 'auto' : 'smooth' });
+      window.scrollTo({ top: targetY, behavior: this.calm.matches || this.mobile.matches ? 'auto' : 'smooth' });
       this.wanted = targetY;
       this.eased = targetY;
       return;
@@ -251,6 +256,7 @@ export class SmoothScroll {
     window.addEventListener('scroll', this.handleScroll, { passive: true });
     window.addEventListener('resize', this.handleResize, { passive: true });
     this.fine.addEventListener?.('change', this.handleMediaChange);
+    this.mobile.addEventListener?.('change', this.handleMediaChange);
     this.calm.addEventListener?.('change', this.handleMediaChange);
   }
 
@@ -259,6 +265,7 @@ export class SmoothScroll {
     window.removeEventListener('scroll', this.handleScroll);
     window.removeEventListener('resize', this.handleResize);
     this.fine.removeEventListener?.('change', this.handleMediaChange);
+    this.mobile.removeEventListener?.('change', this.handleMediaChange);
     this.calm.removeEventListener?.('change', this.handleMediaChange);
     this.stopLoop();
     document.documentElement.style.scrollBehavior = '';

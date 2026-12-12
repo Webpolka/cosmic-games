@@ -350,6 +350,12 @@ initStarfield(document.getElementById('hero-canvas'));
 // prefers-reduced-motion: the veil stays at 0 (no animated dimming).
 const heroDim = document.getElementById('hero-dim');
 const heroStage = document.getElementById('hero-stage');
+// Mobile/touch: no sticky cover, so no scroll-driven dimming either —
+// the veil stays at 0 and hero is plain flow content (see styles.css).
+const mobileNativeScrollQuery =
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(max-width: 768px), (pointer: coarse)')
+    : { matches: false };
 if (heroDim && heroStage) {
   const MAX_DIM = 0.55;
   // Ease-out curve approx. the requested profile relative to MAX_DIM:
@@ -366,6 +372,10 @@ if (heroDim && heroStage) {
   };
   const updateDim = () => {
     dimRaf = null;
+    if (mobileNativeScrollQuery.matches) {
+      if (lastOpacity !== 0) { heroDim.style.opacity = '0'; lastOpacity = 0; }
+      return;
+    }
     if (runway === 0) measureRunway();
     if (reduceMotion.matches) {
       if (lastOpacity !== 0) { heroDim.style.opacity = '0'; lastOpacity = 0; }
@@ -387,9 +397,11 @@ if (heroDim && heroStage) {
   updateDim();
 }
 
-// Inertial wheel/trackpad scrolling for fine pointers (desktop).
+// Inertial wheel/trackpad scrolling for fine pointers (desktop only:
+// isEnabled() also excludes mobile/touch viewports, see smooth-scroll.js).
 // Touch and keyboard scrolling stay native; disabled entirely when the
-// user prefers reduced motion.
+// user prefers reduced motion. On mobile the anchor handler below is
+// never registered, so #links use the browser's native jump.
 const smoothScroll = new SmoothScroll();
 smoothScroll.init();
 
