@@ -52,7 +52,29 @@ body {
   margin-inline: auto;
 }
 
-::selection { background: rgba(103, 232, 249, 0.35); }
+/* Visually hidden text (screen readers only) — used for the
+   "Mobile Supported" label behind the phone icon on cards. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.games-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 36px 20px;
+  text-align: center;
+  color: var(--muted);
+  border: 1px dashed var(--panel-border);
+  border-radius: var(--radius);
+  background: rgba(103, 232, 249, 0.04);
+}
 
 a { color: var(--cyan); }
 
@@ -91,7 +113,7 @@ a { color: var(--cyan); }
 .logo {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 24px;
   text-decoration: none;
   color: var(--text);
   font-weight: 800;
@@ -99,7 +121,10 @@ a { color: var(--cyan); }
   font-size: 0.95rem;
 }
 
-.logo-icon { width: 32px; height: 32px; flex: none; filter: drop-shadow(0 0 8px rgba(103, 232, 249, 0.55)); }
+/* Header gamepad logo: the source artwork is 503x327 (wide), so the
+   box keeps that ratio — height drives the size, width follows, and
+   object-fit: contain guarantees nothing is stretched or cropped. */
+.logo-icon { width: 54px; height: 35px; object-fit: contain; flex: none; filter: drop-shadow(0 0 8px rgba(103, 232, 249, 0.45)); }
 
 .main-nav { display: flex; gap: 6px; }
 
@@ -445,21 +470,84 @@ main > .donate-section,
   background: var(--bg);
 }
 
-.section-head { text-align: center; margin-bottom: 48px; }
+.section-head { text-align: center; margin-bottom: 20px; }
 
-.section-head h2,
-.donate-text h2 {
-  margin: 0 0 12px;
+.section-head h2 {
+  margin: 0;
   font-size: clamp(1.8rem, 4.5vw, 2.7rem);
   font-weight: 900;
   letter-spacing: 0.06em;
 }
 
-.section-subtitle {
-  margin: 0;
-  color: var(--muted);
-  font-size: clamp(1rem, 2vw, 1.15rem);
+/* Unified catalogue controls card: search + category filters in ONE
+   panel under .section-head. Panel surface (var(--panel) + thin border
+   + 18px radius) matches the game/support cards; the search field uses
+   a slightly darker recessed fill so it stays readable inside the card.
+   Margin-bottom replaces the old filters margin (32px desktop), so the
+   filters-to-grid gap is unchanged. */
+.games-controls {
+  padding: 16px;
+  margin-bottom: 32px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
 }
+
+/* Search inside the controls card: full inner width. */
+.games-search {
+  position: relative;
+}
+
+.games-search__icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.games-search__input {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 40px 9px 38px;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  background: rgba(7, 11, 24, 0.55);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.games-search__input::placeholder { color: var(--muted); opacity: 1; }
+.games-search__input:focus { outline: none; border-color: rgba(103, 232, 249, 0.55); box-shadow: 0 0 0 3px rgba(103, 232, 249, 0.18); }
+/* Hide the native WebKit search cancel button — the custom clear
+   button below replaces it and is shown only with text present. */
+.games-search__input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+
+.games-search__clear {
+  position: absolute;
+  right: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.18s ease, background-color 0.18s ease;
+}
+
+.games-search__clear[hidden] { display: none; }
+.games-search__clear:hover { color: var(--text); background: rgba(103, 232, 249, 0.12); }
 
 /* The catalogue is the covering layer: opaque background + higher
    stacking so it slides over the parked hero. Its top edge carries a
@@ -485,31 +573,36 @@ main > .donate-section,
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
-  margin-bottom: 32px;
+  gap: 7px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--panel-border);
 }
 
 .filter-btn {
   border: 1px solid var(--panel-border);
   border-radius: 999px;
-  padding: 9px 20px;
+  padding: 6px 12px;
+  min-height: 34px;
+  flex: none;
   background: rgba(103, 232, 249, 0.06);
   color: var(--muted);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.74rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   cursor: pointer;
   transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
+.filter-btn[hidden] { display: none; }
 .filter-btn:hover { color: var(--text); border-color: rgba(103, 232, 249, 0.4); }
 
 .filter-btn.is-active {
   background: var(--grad);
   border-color: transparent;
   color: #050816;
-  box-shadow: 0 8px 22px rgba(56, 189, 248, 0.35);
+  box-shadow: 0 4px 14px rgba(56, 189, 248, 0.28);
 }
 
 @keyframes game-card-enter {
@@ -523,8 +616,8 @@ main > .donate-section,
 
 .games-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
 }
 
 .game-card {
@@ -588,56 +681,57 @@ main > .donate-section,
   font-weight: 800;
   letter-spacing: 0.18em;
   color: var(--cyan);
+  white-space: nowrap;
 }
 
+/* Round smartphone badge for mobile-supported games only (top-right
+   of the cover). Same dark translucent finish as the category badge
+   on the opposite corner (semi-transparent background, blur, thin
+   green rim, soft shadow), but round and green: the Lucide smartphone
+   icon sits centred inside and reads at a glance. The text label lives
+   in a .sr-only span plus the title tooltip on desktop hover.
+   Desktop-only games have no element here at all. */
 .game-card__compat {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: 10px;
+  right: 10px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  max-width: calc(100% - 24px);
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: rgba(5, 8, 22, 0.72);
-  border: 1px solid rgba(52, 211, 153, 0.45);
+  justify-content: center;
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  background: rgba(7, 26, 19, 0.78);
+  border: 1px solid rgba(52, 211, 153, 0.55);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
-  color: #6ee7b7;
-  font-size: 0.62rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  box-shadow: 0 4px 14px rgba(2, 6, 23, 0.45), inset 0 0 8px rgba(52, 211, 153, 0.18);
+  color: #34d399;
+  line-height: 0;
 }
 
 .game-card__compat svg { flex: none; }
-
-/* Desktop Only: muted violet so it reads as "not for mobile" at a glance. */
-.game-card__compat--desktop {
-  border-color: rgba(167, 139, 250, 0.45);
-  color: var(--violet);
-}
-
 .game-card__body {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 20px 20px 22px;
+  gap: 8px;
+  padding: 16px 16px 18px;
   flex: 1;
 }
 
 .game-card__title {
   margin: 0;
-  font-size: 1.18rem;
+  font-size: 1.02rem;
   font-weight: 800;
   letter-spacing: 0.02em;
+  line-height: 1.25;
 }
 
 .game-card__desc {
   margin: 0;
   color: var(--muted);
-  font-size: 0.94rem;
+  font-size: 0.85rem;
+  line-height: 1.45;
   flex: 1;
 }
 
@@ -651,12 +745,56 @@ main > .donate-section,
 
 .noscript-note { color: var(--muted); text-align: center; }
 
-/* ---------- Donate ----------
-   Compact closing band directly under the games grid: same .container
-   width as the games grid (min(1200px, 100% - 40px)), content-height
-   only (margin + padding around the single flex row), slightly
-   different violet-blue gradient wash. No full-viewport stretch and
-   no decorative top strip — the section just follows the catalogue. */
+/* ---------- Desktop-only notice ---------- */
+.desktop-notice {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.desktop-notice[hidden] { display: none; }
+
+.desktop-notice__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(3, 5, 14, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.desktop-notice__card {
+  position: relative;
+  width: min(420px, 100%);
+  padding: 30px 28px 28px;
+  text-align: center;
+  background: var(--panel);
+  border: 1px solid rgba(167, 139, 250, 0.4);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow), 0 0 40px rgba(56, 189, 248, 0.14);
+}
+
+.desktop-notice__icon { margin: 0 0 12px; color: var(--violet); line-height: 0; }
+
+.desktop-notice__card h3 {
+  margin: 0 0 10px;
+  font-size: 1.25rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+}
+
+.desktop-notice__card p { margin: 0 0 22px; color: var(--muted); }
+
+.desktop-notice__close { width: 100%; }
+
+/* ---------- Support the Universe ----------
+   Two side-by-side directions on desktop: Support the Project
+   (donation) and Contact & Feedback (visual placeholder for now).
+   Same container width (min(1200px, 100% - 40px)) as the games grid,
+   slightly different violet-blue gradient wash. */
 .donate-section {
   padding: 20px 0 64px;
   background:
@@ -666,11 +804,45 @@ main > .donate-section,
   border-bottom: 1px solid rgba(103, 232, 249, 0.10);
 }
 
-.donate-inner {
+.support-title {
+  margin: 0 0 32px;
+  text-align: center;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  font-size: clamp(1.8rem, 4.5vw, 2.7rem);
+}
+
+.support-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+}
+
+.support-card {
   display: flex;
-  align-items: center;
-  gap: clamp(20px, 4vw, 40px);
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 28px;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.support-card__title {
+  margin: 4px 0 0;
+  font-size: 1.35rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+.support-card__text {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.55;
+  flex: 1;
 }
 
 .donate-icon {
@@ -678,20 +850,17 @@ main > .donate-section,
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 64px; height: 64px;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
   color: #fff;
   background: linear-gradient(145deg, #e879f9, #818cf8);
   box-shadow: 0 12px 32px rgba(232, 121, 249, 0.4);
 }
 
-.donate-text { flex: 1 1 320px; }
-
-.donate-text p {
-  margin: 0;
-  max-width: 560px;
-  color: var(--muted);
-  font-size: 1.02rem;
+.donate-icon--contact {
+  background: linear-gradient(145deg, #22d3ee, #818cf8);
+  box-shadow: 0 12px 32px rgba(56, 189, 248, 0.35);
 }
 
 .donate-actions {
@@ -699,6 +868,22 @@ main > .donate-section,
   align-items: center;
   flex-wrap: wrap;
   gap: 14px;
+}
+
+/* Contact card: the e-mail link looks like the donate button but
+   stays an active <a> — no disabled state, no COMING SOON badge. */
+.btn-contact { text-decoration: none; }
+.btn-contact:hover { filter: brightness(1.12); }
+
+/* Wide screens: the two cards sit side by side at equal weight. */
+@media (min-width: 1025px) {
+  .support-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+}
+
+/* Desktop/tablet away from mobile: breathing room around the section
+   (between the games grid and the footer) without empty voids. */
+@media (min-width: 769px) {
+  .donate-section { padding: 56px 0 88px; }
 }
 
 .coming-soon {
@@ -745,8 +930,16 @@ main > .donate-section,
 .footer-copy { margin: 0; color: var(--muted); font-size: 0.88rem; }
 
 /* ---------- Responsive ---------- */
+/* Catalogue grid by real width, not device type. .container is
+   min(1200px, 100% - 40px), so the counts below give: 4 columns
+   from 1360px viewport (cards ~282px), 3 columns 769-1359px
+   (tablets/small laptops: cards ~229-388px), 2 columns up to 768px.
+   minmax(0, 1fr) keeps every track inside the container (no sideways bleed). */
+@media (max-width: 1359px) {
+  .games-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+}
+
 @media (max-width: 1024px) {
-  .games-grid { grid-template-columns: repeat(2, 1fr); }
   .hero-planet { width: 96px; height: 96px; top: 96px; }
   .hero-planet__ring { width: 168px; height: 42px; margin: -21px 0 0 -84px; }
 }
@@ -770,44 +963,62 @@ main > .donate-section,
   .games-section { margin-top: 0; box-shadow: none; }
 }
 
+@media (max-width: 768px) {
+  .games-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+}
+
 @media (max-width: 640px) {
   :root { --header-h: 60px; }
 
   .container { width: calc(100% - 32px); }
 
   .logo-text { display: none; }
-  .logo-icon { width: 28px; height: 28px; }
+  .logo-icon { width: 45px; height: 29px; }
 
   .header-actions { gap: 6px; }
   .main-nav { gap: 2px; }
   .main-nav a { padding: 9px 7px; font-size: 0.68rem; letter-spacing: 0.07em; }
 
-  .hero { padding: 40px 0 48px; }
+  .hero { padding: 36px 0 44px; }
+  .hero .eyebrow { margin-bottom: 12px; font-size: 0.72rem; letter-spacing: 0.24em; }
+  .hero h1 { margin-bottom: 14px; text-wrap: balance; }
+  .hero-lead { margin-bottom: 22px; font-size: 0.95rem; line-height: 1.45; text-wrap: balance; }
+  .hero-actions { margin-bottom: 28px; }
   .hero-planet { display: none; }
 
   .section { padding: 60px 0; }
 
-  .games-grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  /* Mobile catalogue head: halve the top padding of the games section
+     only (60px -> 30px, bottom padding unchanged) and tighten the
+     gap between the heading and the controls card. The space after
+     the card (.games-controls margin-bottom) is untouched. */
+  .games-section { padding-top: 30px; }
+  .section-head { margin-bottom: 16px; }
+  .games-controls { padding: 12px; margin-bottom: 24px; }
+
+  .games-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   .game-card__body { padding: 14px 14px 16px; gap: 8px; }
   .game-card__title { font-size: 0.98rem; }
   .game-card__desc { font-size: 0.84rem; }
-  /* Genre badge is decorative (aria-hidden); on narrow cards it would
-     collide with the compat badge, so the compat badge takes precedence. */
-  .game-card__badge { display: none; }
-  .game-card__compat { font-size: 0.54rem; letter-spacing: 0.05em; padding: 4px 8px; gap: 4px; white-space: nowrap; }
+  /* Category badge stays visible on the cover in the top-left corner,
+     in a slightly smaller size so it fits narrow cards and does not
+     reach the smartphone icon in the top-right corner. */
+  .game-card__badge { top: 8px; left: 8px; padding: 4px 8px; font-size: 0.52rem; letter-spacing: 0.1em; }
+  .game-card__compat { width: 26px; height: 26px; top: 8px; right: 8px; }
+  .game-card__compat svg { width: 14px; height: 14px; }
   .game-card__play { white-space: nowrap; }
   .lang-switch { padding: 3px 6px; }
   .lang-switch__btn { padding: 4px 7px; font-size: 0.68rem; }
 
-  .games-filters { gap: 8px; margin-bottom: 24px; }
-  .filter-btn { padding: 8px 14px; font-size: 0.74rem; }
+  .games-filters { gap: 7px; margin-top: 10px; padding-top: 10px; }
+  .filter-btn { padding: 6px 11px; font-size: 0.72rem; min-height: 34px; }
 
   .btn { min-height: 46px; padding: 12px 20px; font-size: 0.82rem; }
   .game-card__play { padding: 12px 14px; }
 
   .donate-section { padding: 12px 0 52px; }
-  .donate-inner { justify-content: center; text-align: center; }
-  .donate-text p { margin-inline: auto; }
+  .support-card { align-items: center; text-align: center; padding: 24px 20px; }
+  .support-card__text { max-width: 420px; }
   .donate-actions { justify-content: center; }
   .coming-soon { margin: 14px 0 0; display: block; width: fit-content; margin-inline: auto; }
 
@@ -815,7 +1026,12 @@ main > .donate-section,
 }
 
 @media (max-width: 380px) {
-  .games-grid { grid-template-columns: 1fr; }
+  /* Still 2 columns on small phones — cards just get compact. */
+  .games-grid { gap: 10px; }
+  .game-card__body { padding: 11px 11px 13px; gap: 6px; }
+  .game-card__title { font-size: 0.86rem; }
+  .game-card__desc { font-size: 0.76rem; }
+  .game-card__play { padding: 10px 10px; font-size: 0.74rem; letter-spacing: 0.08em; }
   .hero-stats { gap: 20px; }
   .main-nav a { padding: 9px 6px; font-size: 0.64rem; letter-spacing: 0.05em; }
 }

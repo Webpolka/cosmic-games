@@ -1,9 +1,9 @@
 // Cosmic Games portal — renders the six game cards, applies the selected
 // language (EN/RU, persisted in localStorage) and animates hero counters.
 // Single source of truth for everything game-related (URL, title,
-// description, badge, mobile support, screenshot): GAMES in
-// ./games.config.js. Each card is built from one game object there.
-import { GAMES, buildGameUrl } from './games.config.js';
+// description, badge, categories, mobile support, screenshot): GAMES
+// in ./games.config.js. Each card is built from one game object there.
+import { GAMES, CATEGORIES, buildGameUrl } from './games.config.js';
 import {
   SUPPORTED_LANGS,
   TRANSLATIONS,
@@ -24,9 +24,7 @@ function svgIcon(markup) {
   return doc.documentElement;
 }
 const ICON_PHONE =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><line x1="10.5" y1="18.5" x2="13.5" y2="18.5"/></svg>';
-const ICON_DESKTOP =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="16" x2="12" y2="20"/></svg>';
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>';
 
 function buildCard(game, lang) {
   if (!game) return null;
@@ -61,16 +59,25 @@ function buildCard(game, lang) {
   badge.textContent = game.badge[lang] ?? game.badge.en;
   media.appendChild(badge);
 
-  const compat = document.createElement('span');
-  compat.className = 'game-card__compat' + (game.mobileSupported ? '' : ' game-card__compat--desktop');
-  compat.dataset.compat = game.mobileSupported ? 'mobile' : 'desktop';
-  // Fresh SVG node per card (a parsed node can only live in one place).
-  compat.appendChild(svgIcon(game.mobileSupported ? ICON_PHONE : ICON_DESKTOP));
-  const compatText = document.createElement('span');
-  compatText.className = 'game-card__compat-text';
-  compatText.textContent = game.mobileSupported ? t(lang, 'badge.mobile') : t(lang, 'badge.desktop');
-  compat.appendChild(compatText);
-  media.appendChild(compat);
+  // Mobile-supported games get a green smartphone icon in the top-right
+  // corner of the cover (title = tooltip on desktop, visually hidden
+  // text for screen readers). Desktop-only games get NO element at
+  // all — every game runs on desktop; the absence of the icon simply
+  // means "desktop only" (the tap guard below still blocks opening
+  // such a game on a narrow/touch device).
+  if (game.mobileSupported) {
+    const compat = document.createElement('span');
+    compat.className = 'game-card__compat';
+    compat.dataset.compat = 'mobile';
+    compat.title = t(lang, 'badge.mobile');
+    compat.appendChild(svgIcon(ICON_PHONE));
+    const srText = document.createElement('span');
+    srText.className = 'game-card__compat-text sr-only';
+    srText.dataset.compatText = true;
+    srText.textContent = t(lang, 'badge.mobile');
+    compat.appendChild(srText);
+    media.appendChild(compat);
+  }
 
   const body = document.createElement('div');
   body.className = 'game-card__body';
@@ -90,7 +97,12 @@ function buildCard(game, lang) {
 
   body.append(title, desc, play);
   card.append(media, body);
-  card.setAttribute('aria-label', t(lang, 'games.playLabel').replace('{title}', game.title[lang] ?? game.title.en));
+  card.setAttribute(
+    'aria-label',
+    game.mobileSupported
+      ? `${t(lang, 'games.playLabel').replace('{title}', game.title[lang] ?? game.title.en)} · ${t(lang, 'badge.mobile')}`
+      : t(lang, 'games.playLabel').replace('{title}', game.title[lang] ?? game.title.en)
+  );
   return card;
 }
 
@@ -101,9 +113,13 @@ function localizeCard(card, lang) {
   if (!game) return;
   const badge = card.querySelector('.game-card__badge');
   if (badge) badge.textContent = game.badge[lang] ?? game.badge.en;
-  const compatText = card.querySelector('.game-card__compat-text');
+  const compatText = card.querySelector('[data-compat-text]');
   if (compatText) {
-    compatText.textContent = game.mobileSupported ? t(lang, 'badge.mobile') : t(lang, 'badge.desktop');
+    compatText.textContent = t(lang, 'badge.mobile');
+  }
+  const compatEl = card.querySelector('.game-card__compat');
+  if (compatEl) {
+    compatEl.title = t(lang, 'badge.mobile');
   }
   const img = card.querySelector('img');
   if (img) img.alt = game.alt[lang] ?? game.alt.en;
@@ -114,8 +130,14 @@ function localizeCard(card, lang) {
   if (title) title.textContent = gameTitle;
   const play = card.querySelector('.game-card__play');
   if (play) play.textContent = t(lang, 'games.playNow');
-  // The card itself is the single link for the game.
-  card.setAttribute('aria-label', t(lang, 'games.playLabel').replace('{title}', gameTitle));
+  // The card itself is the single link for the game. Mobile-supported
+  // games carry the badge text in the accessible name so screen
+  // reader users hear it too (the icon itself is aria-hidden).
+  const playLabel = t(lang, 'games.playLabel').replace('{title}', gameTitle);
+  card.setAttribute(
+    'aria-label',
+    game.mobileSupported ? `${playLabel} · ${t(lang, 'badge.mobile')}` : playLabel
+  );
   // Refresh the outgoing language on every switch — from the same
   // config entry, so links always match the visible language.
   card.href = buildGameUrl(game, lang);
@@ -125,27 +147,52 @@ function localizeCard(card, lang) {
 let currentLang = getStoredLang();
 const reduceMotion = reduceMotionQuery;
 
-// ---------- Device filter + card rendering ----------
-// The grid is re-rendered from the single GAMES array by its
-// mobileSupported flag only (true = mobile supported, false =
-// desktop only) — no parallel id lists, no duplicated metadata.
+// ---------- Category filter + card rendering ----------
+// The grid is re-rendered from the single GAMES array by each game's
+// `categories` list (non-'all' ids match via includes()); 'all' shows
+// the whole catalogue. New games appear in their categories with no
+// code change. Device compatibility is NOT a filter — mobile-supported games
+// carry a phone icon on the card (from `mobileSupported`).
 // Cards are built with the CURRENT language; localizeCard() repaints
 // text in place whenever the language changes, so filtering while in
 // RU renders RU cards directly.
-const FILTERS = {
-  all: () => true,
-  desktop: (g) => !g.mobileSupported,
-  mobile: (g) => g.mobileSupported,
-};
 let activeFilter = 'all';
+let searchQuery = '';
 let cardCount = 0;
 
 const grid = document.getElementById('games-grid');
+// Hide category buttons that have no games yet (e.g. Action/Adventure
+// before their first title ships). 'all' is always shown. A category
+// reappears automatically once a game lists it in `categories`.
+function syncCategoryButtons() {
+  document.querySelectorAll('[data-filter]').forEach((btn) => {
+    const cat = btn.dataset.filter;
+    if (cat === 'all') {
+      btn.hidden = false;
+      return;
+    }
+    btn.hidden = !GAMES.some((g) => (g.categories ?? []).includes(cat));
+  });
+}
+
+function matchesSearch(game, normalizedQuery) {
+  if (!normalizedQuery) return true;
+  const titles = Object.values(game.title ?? {});
+  return titles.some((title) =>
+    String(title).toLowerCase().includes(normalizedQuery)
+  );
+}
 
 function renderCards(animate) {
   if (!grid) return;
   const lang = currentLang;
-  const games = GAMES.filter(FILTERS[activeFilter]);
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const games = GAMES.filter(
+    (game) =>
+      (activeFilter === 'all' ||
+        (game.categories ?? []).includes(activeFilter)) &&
+      matchesSearch(game, normalizedQuery)
+  );
   grid.replaceChildren();
   const fragment = document.createDocumentFragment();
   games.forEach((game, index) => {
@@ -166,13 +213,15 @@ function renderCards(animate) {
 // translation string is inserted as text, never as markup.
 function showEmptyState(lang) {
   const note = document.createElement('p');
-  note.className = 'noscript-note';
-  note.textContent = t(lang, 'games.empty');
+  note.className = 'games-empty';
+  note.textContent = searchQuery.trim()
+    ? t(lang, 'games.noResults')
+    : t(lang, 'games.empty');
   grid.replaceChildren(note);
 }
 
 function setActiveFilter(filter) {
-  if (!FILTERS[filter]) return;
+  if (!CATEGORIES.includes(filter)) return;
   activeFilter = filter;
   document.querySelectorAll('[data-filter]').forEach((btn) => {
     const active = btn.dataset.filter === filter;
@@ -182,6 +231,8 @@ function setActiveFilter(filter) {
   renderCards(true);
 }
 
+syncCategoryButtons();
+
 document.querySelectorAll('[data-filter]').forEach((btn) => {
   btn.addEventListener('click', () => {
     if (btn.dataset.filter === activeFilter) return;
@@ -189,33 +240,60 @@ document.querySelectorAll('[data-filter]').forEach((btn) => {
   });
 });
 
-// Initial filter: on narrow viewports (mobile range) start from
-// Mobile Supported so only mobile-playable games show first. The
-// boundary follows the project's CSS convention — every breakpoint in
-// styles.css is inclusive (`@media (max-width: 1024px/640px/380px)`),
-// so 768px itself belongs to the mobile range: (max-width: 768px).
-// This is a one-off evaluation at page load only: it deliberately
-// registers NO resize/matchMedia listener, so later window resizes
-// never switch the filter by themselves; manual tabs stay in charge.
-const MOBILE_DEFAULT_QUERY = '(max-width: 768px)';
-const initialFilter =
-  typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-    ? window.matchMedia(MOBILE_DEFAULT_QUERY).matches
-      ? 'mobile'
-      : 'all'
-    : 'all';
-if (initialFilter !== 'all') {
-  // Sync buttons + aria-pressed without rendering yet (initial render
-  // below draws the grid once, with no enter animation).
-  document.querySelectorAll('[data-filter]').forEach((btn) => {
-    const active = btn.dataset.filter === initialFilter;
-    btn.classList.toggle('is-active', active);
-    btn.setAttribute('aria-pressed', String(active));
-  });
-  activeFilter = initialFilter;
+// Catalogue search: at least two non-space characters are required
+// before filtering starts; below that the full (category) list shows
+// with no query applied. For two or more characters the applied
+// query (searchQuery, used by renderCards) updates only after a
+// 300 ms pause in typing (debounce) — the field text itself and the
+// clear-button visibility always update on the same keystroke.
+// Case-insensitive against BOTH the EN and RU titles in GAMES,
+// regardless of the UI language, and combined with the category
+// filter in renderCards(). The clear (x) button is shown only while
+// the field has text; clicking it cancels any pending debounce and
+// restores the full (category) list immediately.
+const SEARCH_MIN_LENGTH = 2;
+const SEARCH_DEBOUNCE_MS = 300;
+const searchInput = document.getElementById('games-search-input');
+const searchClear = document.getElementById('games-search-clear');
+let searchTimer = null;
+function cancelPendingSearch() {
+  if (searchTimer !== null) {
+    clearTimeout(searchTimer);
+    searchTimer = null;
+  }
 }
+function syncSearchClear() {
+  if (searchClear && searchInput) searchClear.hidden = !searchInput.value;
+}
+searchInput?.addEventListener('input', () => {
+  syncSearchClear();
+  cancelPendingSearch();
+  if (searchInput.value.trim().length < SEARCH_MIN_LENGTH) {
+    searchQuery = '';
+    renderCards(false);
+    return;
+  }
+  searchTimer = setTimeout(() => {
+    searchTimer = null;
+    searchQuery = searchInput.value;
+    renderCards(false);
+  }, SEARCH_DEBOUNCE_MS);
+});
+searchClear?.addEventListener('click', () => {
+  if (!searchInput) return;
+  cancelPendingSearch();
+  searchInput.value = '';
+  searchQuery = '';
+  syncSearchClear();
+  renderCards(false);
+  searchInput.focus();
+});
 
-// Initial render uses the default language ('en') before
+// Initial render (default 'all' — no device-based preselection:
+// every game, desktop-only ones included, is visible in the
+// catalogue; a desktop-only game tapped on a narrow/touch device
+// shows the notice instead of navigating — see the click guard
+// below). Uses the default language ('en') before
 // applyLanguage(currentLang) below localizes everything in place.
 renderCards(false);
 
@@ -235,6 +313,9 @@ function applyLanguage(lang) {
   document.querySelectorAll('[data-i18n-label]').forEach((el) => {
     el.setAttribute('aria-label', t(lang, el.dataset.i18nLabel));
   });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+    el.placeholder = t(lang, el.dataset.i18nPlaceholder);
+  });
 
   document.querySelectorAll('[data-lang-btn]').forEach((btn) => {
     const active = btn.dataset.langBtn === lang;
@@ -245,6 +326,7 @@ function applyLanguage(lang) {
   if (grid) {
     grid.querySelectorAll('.game-card').forEach((card) => localizeCard(card, lang));
     if (cardCount === 0) showEmptyState(lang);
+    syncCategoryButtons();
   }
 }
 
@@ -259,6 +341,46 @@ document.querySelectorAll('[data-lang-btn]').forEach((btn) => {
 
 applyLanguage(currentLang);
 
+// ---------- Desktop-only notice ----------
+// On a narrow or coarse-pointer (touch) device, tapping a Desktop
+// Only game shows this notice instead of navigating to a game that
+// cannot run there. Mobile-supported games are untouched. The matchMedia
+// query matches the project's existing mobile boundary (768px) plus
+// coarse pointers (phones/tablets), and is read at click time, so
+// nothing is locked in at page load.
+const desktopNotice = document.getElementById('desktop-notice');
+const desktopNoticeClose = document.getElementById('desktop-notice-close');
+const desktopNoticeBackdrop = document.getElementById('desktop-notice-backdrop');
+let noticeReturnFocus = null;
+let noticeEscapeHandler = null;
+
+function openDesktopNotice(card) {
+  if (!desktopNotice) return;
+  noticeReturnFocus = card ?? null;
+  desktopNotice.hidden = false;
+  document.body.style.overflow = 'hidden';
+  noticeEscapeHandler = (e) => {
+    if (e.key === 'Escape') closeDesktopNotice();
+  };
+  document.addEventListener('keydown', noticeEscapeHandler);
+  desktopNoticeClose?.focus({ preventScroll: true });
+}
+
+function closeDesktopNotice() {
+  if (!desktopNotice || desktopNotice.hidden) return;
+  desktopNotice.hidden = true;
+  document.body.style.overflow = '';
+  if (noticeEscapeHandler) {
+    document.removeEventListener('keydown', noticeEscapeHandler);
+    noticeEscapeHandler = null;
+  }
+  noticeReturnFocus?.focus?.({ preventScroll: true });
+  noticeReturnFocus = null;
+}
+
+desktopNoticeClose?.addEventListener('click', closeDesktopNotice);
+desktopNoticeBackdrop?.addEventListener('click', closeDesktopNotice);
+
 // Last-moment guarantee: whenever a game card is clicked (whole-card
 // link; the PLAY NOW label is a visual span inside it, pointer-events:
 // none), rewrite its href from the config with the CURRENT language
@@ -266,14 +388,25 @@ applyLanguage(currentLang);
 // default navigation. Keyboard activation (Enter on the focused card)
 // dispatches the same click event, so it is covered too. Anchor
 // (#home/#games/#donate) handling below ignores non-# hrefs.
+// Desktop-only guard rides along: on a narrow/touch device the first
+// activation of a Desktop Only card shows the notice and never
+// navigates; the href rewrite still happens for supported games.
 if (grid) {
+  const narrowOrTouch = window.matchMedia('(max-width: 768px), (pointer: coarse)');
   grid.addEventListener(
     'click',
     (e) => {
       const card = e.target.closest?.('.game-card');
       if (!card) return;
       const game = GAMES.find((g) => g.id === card.dataset.slug);
-      if (game) card.href = buildGameUrl(game, currentLang);
+      if (!game) return;
+      if (!game.mobileSupported && narrowOrTouch.matches) {
+        e.preventDefault();
+        e.stopPropagation();
+        openDesktopNotice(card);
+        return;
+      }
+      card.href = buildGameUrl(game, currentLang);
     },
     true
   );

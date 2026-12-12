@@ -1,8 +1,24 @@
 // Single, unified configuration for all six Cosmic Games titles.
 // Each game is ONE object holding its URL, id, localized title,
-// description, genre badge, mobile-support flag, screenshot and alt text.
+// description, genre badge, categories, mobile-support flag,
+// screenshot and alt text.
 // Cards are rendered from this file alone — there is no second list to
 // keep in sync. Order and URLs must stay exactly as shipped.
+
+// Catalogue categories (genre filter). Each game lists the
+// categories it really belongs to in its `categories` array, so the
+// filter in src/main.js is just `game.categories.includes(id)` —
+// adding a game to a category needs no filter code change, and a
+// category with no games yet simply shows the empty state.
+export const CATEGORIES = [
+  'all',
+  'arcade',
+  'strategy',
+  'sports',
+  'puzzle',
+  'action',
+  'adventure',
+];
 
 // Languages a game link may carry — validated against the SAME list
 // the landing switcher uses (SUPPORTED_LANGS in ./i18n.js). Anything
@@ -35,6 +51,7 @@ export const GAMES = [
       ru: 'Разбивайте стену инопланетных кирпичей платформой и шаром на орбитальных уровнях.',
     },
     badge: { en: 'ARCADE', ru: 'АРКАНОИД' },
+    categories: ['arcade'],
     mobileSupported: false,
     image: 'public/images/games/cosmic-arkanoid.webp',
     alt: {
@@ -51,6 +68,7 @@ export const GAMES = [
       ru: 'Целитесь, наносите удары и загоняйте пронумерованные шары в невесомости.',
     },
     badge: { en: 'SPORTS', ru: 'БИЛЬЯРД' },
+    categories: ['sports'],
     mobileSupported: false,
     image: 'public/images/games/cosmic-billiards.webp',
     alt: {
@@ -67,6 +85,7 @@ export const GAMES = [
       ru: 'Классические шахматы против компьютера под неоновым звёздным небом.',
     },
     badge: { en: 'STRATEGY', ru: 'СТРАТЕГИЯ' },
+    categories: ['strategy'],
     mobileSupported: true,
     image: 'public/images/games/cosmic-chess.webp',
     alt: {
@@ -83,6 +102,7 @@ export const GAMES = [
       ru: 'Русские шашки с взятиями, дамками и полной историей ходов.',
     },
     badge: { en: 'STRATEGY', ru: 'СТРАТЕГИЯ' },
+    categories: ['strategy'],
     mobileSupported: true,
     image: 'public/images/games/cosmic-draughts.webp',
     alt: {
@@ -99,6 +119,7 @@ export const GAMES = [
       ru: 'Складывайте падающие фигуры, убирайте линии и гонитесь за рекордом.',
     },
     badge: { en: 'PUZZLE', ru: 'ГОЛОВОЛОМКА' },
+    categories: ['puzzle'],
     mobileSupported: true,
     image: 'public/images/games/cosmic-tetris.webp',
     alt: {
@@ -115,6 +136,7 @@ export const GAMES = [
       ru: 'Уничтожайте волны инопланетных кораблей и защищайте галактику уровень за уровнем.',
     },
     badge: { en: 'ARCADE', ru: 'АРКАНОИД' },
+    categories: ['arcade'],
     mobileSupported: false,
     image: 'public/images/games/cosmic-galaxy.webp',
     alt: {

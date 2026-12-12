@@ -14,7 +14,7 @@ The page provides:
 
 - A fixed header with navigation and an EN/RU language switcher.
 - A full-screen hero (canvas starfield, CSS stars/nebulae, and a decorative ringed planet) with headline and animated counters.
-- A game library with device filters (**All Games**, **Desktop Only**, **Mobile Supported**).
+- A game library with category filters (All Games, Arcade, Strategy, Sports, Puzzle, Action, Adventure — categories with no games yet stay hidden until their first game); mobile-supported games show a green phone icon on the card (tooltip and screen-reader text included), desktop-only games show no icon, and tapping a Desktop Only game on a narrow/touch device shows a notice instead of navigating. Below the grid, the Support section pairs the donation block with a Contact & Feedback block (currently a visual placeholder).
 - A compact donation band (currently a disabled "Coming Soon" button — see [Maintenance](#10-maintenance)).
 - A footer with an automatically updated year.
 
@@ -28,8 +28,8 @@ The design is hand-written HTML, CSS, and vanilla JavaScript ES modules. Game ca
 - **Dynamic catalogue** — cards are rendered by JavaScript from `GAMES` in `src/games.config.js`, the single source of truth for URL, title, description, badge, screenshot, alt text, and mobile support.
 - **Language-aware game links** — every card link is built by `buildGameUrl()` and carries the current interface language as `?lang=en` or `?lang=ru`, so a game opened from the Russian UI starts in Russian.
 - **EN/RU localization** — all visible strings, `document.title`, the meta description, `lang` attribute, aria labels, and card content switch instantly; the choice persists in `localStorage`.
-- **Device filtering** — filters are derived only from each game's `mobileSupported` flag. On narrow screens (≤768px at first load) the initial filter is "Mobile Supported".
-- **Responsive layout** — 3-column grid on desktop, 2 columns ≤1024px and ≤640px, 1 column ≤380px; header height, navigation, and typography adapt at the same breakpoints.
+- **Category filtering** — filters are derived from each game's `categories` list in `src/games.config.js`. **All Games** shows the whole catalogue, including Desktop Only titles; a Desktop Only game tapped on a narrow/touch device (≤768px or coarse pointer) shows a notice instead of navigating. Compatibility appears as a badge on every card. There is no name search in the catalogue.
+- **Responsive layout** — 4-column grid from 1360px viewport width, 3 columns at 769–1359px (tablets/small laptops), and 2 columns at ≤768px, including ≤380px phones (cards shrink instead of dropping to one column); header height, navigation, and typography adapt at the same breakpoints.
 - **Canvas starfield hero** — animated stars in `src/starfield.js`, paused when the tab is hidden or the hero is off-screen; renders a single static frame under `prefers-reduced-motion`.
 - **Custom scrolling** — inertial wheel/trackpad scrolling for fine pointers in `src/smooth-scroll.js`, with a shared tween for anchor navigation; touch and keyboard scrolling stay native.
 - **Reduced-motion support** — counters, card entrances, starfield animation, hero dimming, and smooth scrolling all respect `prefers-reduced-motion`.
@@ -47,7 +47,7 @@ The design is hand-written HTML, CSS, and vanilla JavaScript ES modules. Game ca
 ├── src/
 │   ├── main.js                       # Entry module: renders cards, language, filters,
 │   │                                 # counters, hero dimming, scroll wiring
-│   ├── games.config.js               # GAMES array + buildGameUrl() — sole source of game data
+│   ├── games.config.js               # GAMES + CATEGORIES + buildGameUrl() — sole source of game data
 │   ├── i18n.js                       # TRANSLATIONS (en/ru), t(), getStoredLang(), storeLang()
 │   ├── starfield.js                  # Canvas starfield animation for the hero
 │   ├── smooth-scroll.js              # Inertial scrolling + anchor tween (SmoothScroll class)
@@ -68,9 +68,9 @@ The design is hand-written HTML, CSS, and vanilla JavaScript ES modules. Game ca
 | File | Role |
 | --- | --- |
 | `index.html` | The only HTML page. Contains the header, hero (canvas + decorative layers), empty `#games-grid` mount point, filter/donate/footer markup, and `<script type="module" src="src/main.js">`. |
-| `styles.css` | All styling. CSS custom properties in `:root` (`--bg`, `--cyan`, `--violet`, `--grad`, `--header-h`, …). Breakpoints used: `1024px`, `640px`, `380px`, `max-height: 700px`, and `prefers-reduced-motion`. |
+| `styles.css` | All styling. CSS custom properties in `:root` (`--bg`, `--cyan`, `--violet`, `--grad`, `--header-h`, …). Breakpoints used: `1359px` (4→3 columns), `1024px` (hero planet), `768px` (→2 columns, native scroll), `640px` (header/typography), `380px` (compact cards), `max-height: 700px`, and `prefers-reduced-motion`. |
 | `src/main.js` | Application entry point. Imports the other modules, builds and localizes cards, handles filters, language switching, counters, hero-cover dimming, footer year, and anchor scrolling. |
-| `src/games.config.js` | Exports `GAMES` (six entries, fixed order/URLs) and `buildGameUrl(game, lang)`. Deliberately dependency-free. |
+| `src/games.config.js` | Exports `GAMES` (six entries, fixed order/URLs), `CATEGORIES`, and `buildGameUrl(game, lang)`. Deliberately dependency-free. |
 | `src/i18n.js` | Exports `SUPPORTED_LANGS`, `DEFAULT_LANG`, `TRANSLATIONS`, `t()`, `getStoredLang()`, `storeLang()` (localStorage key `cosmic-games-lang`). |
 | `src/starfield.js` | `initStarfield(canvas)` — the hero canvas animation. |
 | `src/smooth-scroll.js` | `SmoothScroll` class — single owner of vertical scrolling on fine pointers. |
@@ -167,7 +167,8 @@ Each entry is one object:
 | `title` | `{ en, ru }` | Card title per language (fallback: English). |
 | `description` | `{ en, ru }` | Card description per language. |
 | `badge` | `{ en, ru }` | Genre badge shown on the screenshot (decorative, `aria-hidden`). |
-| `mobileSupported` | boolean | `true` = "Mobile Supported", `false` = "Desktop Only". Drives the badge/icon **and** the device filters. |
+| `categories` | string[] | Catalogue categories this game belongs to (`arcade`, `strategy`, `sports`, `puzzle`, `action`, `adventure`). Drives the category filter; labels are localized via `games.category.*` in `i18n.js`. |
+| `mobileSupported` | boolean | `true` = "Mobile Supported", `false` = "Desktop Only". Drives the compatibility badge/icon on the card and the desktop-only notice on narrow/touch devices. |
 | `image` | string | Path to the screenshot, relative to the repository root (e.g. `public/images/games/cosmic-chess.webp`). |
 | `alt` | `{ en, ru }` | Screenshot alt text per language. |
 
@@ -178,7 +179,7 @@ The fields `title`, `description`, `badge`, and `alt` always carry both `en` and
 1. Deploy the game itself and note its absolute URL.
 2. Save an 800×500 WebP screenshot to `public/images/games/<id>.webp`.
 3. Append one object to `GAMES` in `src/games.config.js` with all fields above, including both languages for every localized field.
-4. Reload the page — the card appears under **All Games**, and under **Mobile Supported** or **Desktop Only** according to `mobileSupported`. No HTML or CSS changes are needed.
+4. Reload the page — the card appears under **All Games** and under each category listed in its `categories` array. No HTML or CSS changes are needed.
 
 ### Removing a game
 
@@ -214,7 +215,7 @@ The counters in `index.html` are driven by `data-count` / `data-pad` attributes 
   - `document.documentElement.lang`, `document.title`, and the meta description (`#meta-description`);
   - every `[data-i18n]` element's text and every `[data-i18n-label]` element's `aria-label`;
   - the switcher buttons' active state / `aria-pressed`;
-  - all rendered cards via `localizeCard()` — title, description, badge, compat text, alt text, aria label, **and the outgoing link**, which is rebuilt with `buildGameUrl()` so the game opens in the currently selected language. A capture-phase click handler rewrites the href one last time before navigation as a safety net.
+  - all rendered cards via `localizeCard()` — title, description, badge, phone-icon tooltip/screen-reader text, alt text, aria label, **and the outgoing link**, which is rebuilt with `buildGameUrl()` so the game opens in the currently selected language. A capture-phase click handler rewrites the href one last time before navigation as a safety net.
   - the empty-filter message, if shown.
 
 Translation lookup in `t(lang, key)` falls back to English, then to the key itself, so a missing string never renders as blank.
@@ -283,9 +284,9 @@ Adding Vite now would mean a `package.json`, a build/dev-server setup, and re-ch
 - **Screenshots:** keep them as WebP at 800×500 under `public/images/games/`, named after the game `id`. The card markup fixes the slot at 800×500 with `object-fit: cover`.
 - **Donation button:** the donate section currently renders a disabled button with a "COMING SOON" badge. When a real donation URL exists, replace the disabled `<button>` in `index.html` with the commented-out anchor pattern documented there (`target="_blank" rel="noopener noreferrer"`, `data-i18n="donate.button"`). No other changes are needed.
 - **Hero counters:** `data-count` values in `index.html` should match reality (currently `06` games, `01` universe, `0` downloads). Update them when the catalogue size changes.
-- **Styling conventions:** breakpoints in `styles.css` are inclusive `max-width` values (1024px, 640px, 380px); the mobile-first filter boundary in `main.js` follows the same convention at 768px. Reuse the `:root` custom properties instead of new hard-coded colors.
+- **Styling conventions:** breakpoints in `styles.css` are inclusive `max-width` values (1359px, 1024px, 768px, 640px, 380px); the desktop-only notice boundary in `main.js` follows the same convention at 768px plus coarse pointers. Reuse the `:root` custom properties instead of new hard-coded colors.
 - **Scroll/sticky fragility:** the hero-cover effect relies on `position: sticky`, which breaks if an ancestor (other than `body` itself) gains `overflow: hidden`, a transform, or a filter. The detailed notes are in `styles.css` (`.hero-stage`, `.hero`) and `src/main.js` (hero dimming) — read them before touching layout or `overflow-x`.
-- **Before publishing:** run the page from an HTTP server (Live Server or `python3 -m http.server`) and check both languages, all three filters, and each card link. `file://` will look broken (empty grid) because module CORS blocks it — that is expected, not a bug.
+- **Before publishing:** run the page from an HTTP server (Live Server or `python3 -m http.server`) and check both languages, all category filters, and each card link. `file://` will look broken (empty grid) because module CORS blocks it — that is expected, not a bug.
 - **When to reconsider tooling:** introduce a bundler/Actions only when a concrete need appears — e.g. adding npm dependencies, TypeScript/SCSS preprocessing, asset optimization at scale, or multi-environment previews. Until then, branch-based GitHub Pages publishing is the simplest correct option for this codebase.
 
 ---
