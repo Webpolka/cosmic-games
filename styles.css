@@ -24,6 +24,15 @@ html {
      reduced-motion mode) land flush under the header. The JS tween
      in smooth-scroll mode measures the header itself. */
   scroll-padding-top: var(--header-h);
+  /* Horizontal-bleed guard lives on html (the real viewport scroller),
+     NOT on body: overflow-x:hidden on body makes the browser compute
+     overflow-y:auto for body, turning it into a second scroll
+     container in some mobile browsers (notably iOS Safari). Anchor
+     navigation then scrolls that container — whose scroll-behavior
+     is auto — so the hero CTA visibly jumps instead of gliding, and
+     `smooth` on html never applies. On html this clips the same
+     horizontal bleed while keeping a single scrolling element. */
+  overflow-x: hidden;
 }
 
 body {
@@ -35,7 +44,7 @@ body {
     linear-gradient(180deg, var(--bg-2), var(--bg) 420px);
   color: var(--text);
   line-height: 1.55;
-  overflow-x: hidden;
+  /* No overflow-x here on purpose — see the note on html above. */
 }
 
 .container {
@@ -191,10 +200,11 @@ a { color: var(--cyan); }
    over it; the cover completes exactly when this wrapper runs out.
    NOTE: sticky breaks if ANY ancestor between it and the scroll root
    has overflow!=visible, a transform, filter or backdrop-filter.
-   body { overflow-x: hidden } is on the root's child (the scroll
-   container itself) and does NOT break sticky in modern browsers
-   (Chrome/Firefox/Safari), but it is the first suspect if the effect
-   ever stops working — then move it to main/the stage instead. */
+   The horizontal-bleed guard therefore lives on html itself (the
+   scroll root / viewport scroller, where overflow propagates to the
+   viewport) rather than on body — body must stay overflow:visible
+   so it never becomes a competing scroll container (see html rule
+   at the top of this file). */
 .hero-stage {
   position: relative;
   /* top padding = header height: the hero's natural position is flush
