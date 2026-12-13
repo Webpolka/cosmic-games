@@ -26,7 +26,7 @@ The design is hand-written HTML, CSS, and vanilla JavaScript ES modules. Game ca
 
 - **Fully static, zero dependencies** — no framework, bundler, `package.json`, or installed packages anywhere in the project.
 - **Dynamic catalogue** — cards are rendered by JavaScript from `GAMES` in `src/games.config.js`, the single source of truth for URL, title, description, badge, screenshot, alt text, and mobile support.
-- **Language-aware game links** — every card link is built by `buildGameUrl()` and carries the current interface language as `?lang=en` or `?lang=ru`, so a game opened from the Russian UI starts in Russian.
+- **Language-aware game links** — every card link is built by `buildGameUrl()` from the current interface language, so a game opened from the Russian UI starts in Russian. Most games receive the language as `?lang=en`/`?lang=ru`; Cosmic Chess uses a language path segment instead (`/cosmic-chess/en/` or `/cosmic-chess/ru/`) and never receives `?lang=`.
 - **EN/RU localization** — all visible strings, `document.title`, the meta description, `lang` attribute, aria labels, and card content switch instantly; the choice persists in `localStorage`.
 - **Category filtering** — filters are derived from each game's `categories` list in `src/games.config.js`. **All Games** shows the whole catalogue, including Desktop Only titles; a Desktop Only game tapped on a narrow/touch device (≤768px or coarse pointer) shows a notice instead of navigating. Compatibility appears as a badge on every card. There is no name search in the catalogue.
 - **Responsive layout** — 4-column grid from 1360px viewport width, 3 columns at 769–1359px (tablets/small laptops), and 2 columns at ≤768px, including ≤380px phones (cards shrink instead of dropping to one column); header height, navigation, and typography adapt at the same breakpoints.
@@ -190,9 +190,11 @@ No other file references individual games, so nothing else needs updating. (New 
 
 ### Game links and languages
 
-`buildGameUrl(game, lang)` (exported from `src/games.config.js`) parses the configured URL with the standard `URL` API and sets the `lang` query parameter via `searchParams.set()`:
+`buildGameUrl(game, lang)` (exported from `src/games.config.js`) parses the configured URL with the standard `URL` API and passes the language in the form the game expects:
 
-- Existing query parameters and the hash fragment are preserved; no duplicate `lang` parameters can occur.
+- For most games it sets the `lang` query parameter with `searchParams.set()` (`?lang=en` / `?lang=ru`).
+- For Cosmic Chess (listed in `GAME_LINK_LANG_MODES` as `'path'`) it appends the language as a path segment and removes any `lang` query parameter: `https://webpolka.github.io/cosmic-chess/en/` or `https://webpolka.github.io/cosmic-chess/ru/`. Cosmic Chess no longer supports `?lang=`.
+- Existing (other) query parameters and the hash fragment are preserved; no duplicate `lang` parameters can occur.
 - Only `en`/`ru` are accepted; anything else falls back to `en`.
 - The configured URL is never mutated, so rebuilding on every language switch (and on every card click) is idempotent.
 

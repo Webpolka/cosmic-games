@@ -27,17 +27,38 @@ export const CATEGORIES = [
 const GAME_LINK_LANGS = ['en', 'ru'];
 const GAME_LINK_DEFAULT_LANG = 'en';
 
-// Single place forming a game URL: takes the game's own url from its
-// GAMES entry, parses it with the standard URL API and adds/updates
-// the `lang` query param. Preserves any existing query params and
-// the hash fragment; searchParams.set() guarantees no duplicate
-// `lang` params. Only 'en'/'ru' are allowed — anything else falls
-// back to 'en'. The bare configured URL is never mutated, so calling
-// this repeatedly (e.g. on every language switch) is idempotent.
+// How the language is passed to a game. Most games read the `lang`
+// query parameter; Cosmic Chess dropped `?lang=` support and now
+// uses a language path segment instead (`/en/` or `/ru/`), so its
+// entries build `.../cosmic-chess/<lang>/` with no query parameter.
+const GAME_LINK_LANG_MODES = {
+  'cosmic-chess': 'path',
+};
+
+// Single place forming a game URL. For a 'query' game (the default)
+// it adds/updates the `lang` query param on the game's own config URL.
+// For a 'path' game (Cosmic Chess) it appends the language as a path
+// segment (`/<lang>/`) and drops any `lang` query param. Both preserve
+// any other query params and the hash fragment; searchParams.set()
+// guarantees no duplicate `lang` params, and the bare configured URL
+// is never mutated, so calling this repeatedly (e.g. on every language
+// switch) is idempotent. Only 'en'/'ru' are allowed — anything else
+// falls back to 'en'.
 export function buildGameUrl(game, lang) {
   const url = new URL(game.url);
   const safeLang = GAME_LINK_LANGS.includes(lang) ? lang : GAME_LINK_DEFAULT_LANG;
-  url.searchParams.set('lang', safeLang);
+  if (GAME_LINK_LANG_MODES[game.id] === 'path') {
+    url.searchParams.delete('lang');
+    if (!url.pathname.endsWith('/')) url.pathname += '/';
+    // Replace a trailing /en/ or /ru/ segment if one is already there
+    // (e.g. a manually localized config URL), else append the segment.
+    url.pathname = url.pathname.replace(/\/(en|ru)\/$/, `/${safeLang}/`);
+    if (!url.pathname.endsWith(`/${safeLang}/`)) {
+      url.pathname += `${safeLang}/`;
+    }
+  } else {
+    url.searchParams.set('lang', safeLang);
+  }
   return url.href;
 }
 

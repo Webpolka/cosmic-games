@@ -36,7 +36,8 @@ function buildCard(game, lang) {
   card.className = 'game-card';
   card.dataset.slug = game.id;
   // Game link carries the landing's currently chosen language
-  // (?lang=ru / ?lang=en) — built from the game's own config URL.
+  // (?lang=ru / ?lang=en, or the /ru/ /en/ path segment for Cosmic
+  // Chess) — built from the game's own config URL.
   card.href = buildGameUrl(game, lang);
   card.target = '_blank';
   card.rel = 'noopener';
