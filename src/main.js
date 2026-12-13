@@ -28,6 +28,20 @@ function svgIcon(markup) {
 const ICON_PHONE =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>';
 
+// Game screenshots live at the project root (public/images/games/…),
+// but the config paths are root-relative, so a bare `img.src =
+// game.image` resolves them against the CURRENT page URL. On the
+// language copies (/cosmic-games/en/, /cosmic-games/ru/) that meant
+// /cosmic-games/en/public/images/… → 404. Resolve each configured
+// path against the project root derived from this module's own URL
+// (src/main.js sits at the root in every deployment: /cosmic-games/
+// on GitHub Pages, / locally), so the base prefix always matches the
+// host and never depends on the page's language segment.
+const PROJECT_ROOT_URL = new URL('../', import.meta.url);
+function gameImageUrl(image) {
+  return new URL(image.replace(/^\.\//, ''), PROJECT_ROOT_URL).href;
+}
+
 function buildCard(game, lang) {
   if (!game) return null;
 
@@ -49,7 +63,7 @@ function buildCard(game, lang) {
   media.className = 'game-card__media';
 
   const img = document.createElement('img');
-  img.src = game.image;
+  img.src = gameImageUrl(game.image);
   img.alt = game.alt[lang] ?? game.alt.en;
   img.loading = 'lazy';
   img.decoding = 'async';
