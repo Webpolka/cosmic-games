@@ -3,8 +3,47 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    // Language before first paint (shared Cosmic routing, same as
+    // Cosmic Chess and src/i18n.js detectLang): /en/ or /ru/ segment
+    // > stored cosmic-universe-lang (legacy keys as fallback) >
+    // supported browser language > English. The query string never
+    // selects a language. Kept tiny and synchronous here.
+    ;(function () {
+      var lang = null;
+      try {
+        var seg = location.pathname.split('/').filter(Boolean).pop();
+        if (seg === 'en' || seg === 'ru') lang = seg;
+        else {
+          var keys = ['cosmic-universe-lang', 'cosmic-games-lang', 'cosmic-chess.lang'];
+          for (var i = 0; i < keys.length; i++) {
+            var stored = localStorage.getItem(keys[i]);
+            if (stored === 'en' || stored === 'ru') { lang = stored; break; }
+          }
+          if (!lang) {
+            var prefs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
+            for (var j = 0; j < prefs.length; j++) {
+              var p = String(prefs[j] || '').toLowerCase().split('-')[0];
+              if (p === 'en' || p === 'ru') { lang = p; break; }
+            }
+          }
+        }
+        if (lang) document.documentElement.lang = lang;
+      } catch (e) { /* fall through to the English default */ }
+    })();
+  </script>
   <title>Cosmic Games — Your Universe of Games</title>
   <meta id="meta-description" name="description" content="Cosmic Games is a collection of six free browser games: Arkanoid, Billiards, Chess, Draughts, Tetris and Galaxy. Pick your adventure and play instantly.">
+  <link rel="canonical" href="https://webpolka.github.io/cosmic-games/">
+  <link rel="alternate" hreflang="en" href="https://webpolka.github.io/cosmic-games/en/">
+  <link rel="alternate" hreflang="ru" href="https://webpolka.github.io/cosmic-games/ru/">
+  <link rel="alternate" hreflang="x-default" href="https://webpolka.github.io/cosmic-games/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Cosmic Games">
+  <meta property="og:title" content="Cosmic Games — Your Universe of Games">
+  <meta property="og:description" content="Cosmic Games is a collection of six free browser games: Arkanoid, Billiards, Chess, Draughts, Tetris and Galaxy. Pick your adventure and play instantly.">
+  <meta property="og:url" content="https://webpolka.github.io/cosmic-games/">
+  <meta property="og:locale" content="en_US">
   <link rel="stylesheet" href="styles.css">
   <link rel="icon" type="image/x-icon" href="public/icons/favicon.ico">
   <link rel="icon" type="image/png" sizes="32x32" href="public/icons/favicon-32x32.png">

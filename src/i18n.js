@@ -147,3 +147,101 @@ export function storeLang(lang) {
     /* storage unavailable (e.g. private mode) — language still applies for the visit */
   }
 }
+
+// ---------- Shared Cosmic language routing (same rules as Cosmic Chess) ----------
+//
+// One scheme for both projects: language is the /en/ or /ru/ path segment.
+// Priority: URL segment > stored choice > supported browser language > EN.
+// The stored choice lives under one shared key on the common
+// webpolka.github.io origin, with a migration from the legacy keys.
+// The query string never selects a language and is never generated.
+
+export const LANG_STORAGE_KEY_SHARED = 'cosmic-universe-lang';
+const LEGACY_LANG_STORAGE_KEYS = ['cosmic-games-lang', 'cosmic-chess.lang'];
+
+function readSharedStoredLang() {
+  try {
+    const shared = window.localStorage.getItem(LANG_STORAGE_KEY_SHARED);
+    if (SUPPORTED_LANGS.includes(shared)) return shared;
+    for (const key of LEGACY_LANG_STORAGE_KEYS) {
+      const legacy = window.localStorage.getItem(key);
+      if (SUPPORTED_LANGS.includes(legacy)) return legacy;
+    }
+  } catch {
+    /* storage may be unavailable (private mode) */
+  }
+  return null;
+}
+
+function readBrowserLang() {
+  try {
+    const list =
+      navigator.languages && navigator.languages.length
+        ? navigator.languages
+        : [navigator.language];
+    for (const value of list) {
+      const prefix = String(value ?? '').toLowerCase().split('-')[0];
+      if (SUPPORTED_LANGS.includes(prefix)) return prefix;
+    }
+  } catch {
+    /* navigator may be unavailable */
+  }
+  return null;
+}
+
+export function getPathLang(pathname) {
+  try {
+    const segments = String(pathname ?? '').split('/').filter(Boolean);
+    const last = segments[segments.length - 1];
+    return last === 'en' || last === 'ru' ? last : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Persist under the shared key and drop the legacy keys. */
+export function persistLang(lang) {
+  const safe = SUPPORTED_LANGS.includes(lang) ? lang : DEFAULT_LANG;
+  try {
+    window.localStorage.setItem(LANG_STORAGE_KEY_SHARED, safe);
+    // The old per-project key stays migration-compatible: it is only the
+    // fallback source above, never written, and removed once migrated.
+    for (const key of LEGACY_LANG_STORAGE_KEYS) {
+      window.localStorage.removeItem(key);
+    }
+  } catch {
+    /* storage unavailable (e.g. private mode) */
+  }
+  return safe;
+}
+
+/**
+ * Detect the language in the shared priority order and persist a
+ * URL-segment or migrated value under the shared key, so later
+ * segment-less visits keep that choice.
+ */
+export function detectLang() {
+  const fromPath = getPathLang(
+    typeof window !== 'undefined' ? window.location.pathname : '',
+  );
+  if (fromPath) {
+    persistLang(fromPath);
+    return fromPath;
+  }
+  const stored = readSharedStoredLang();
+  if (stored) {
+    persistLang(stored);
+    return stored;
+  }
+  return readBrowserLang() ?? DEFAULT_LANG;
+}
+
+/** Current pathname with its language segment set to `lang`. */
+export function pathForLang(lang, pathname) {
+  const safe = SUPPORTED_LANGS.includes(lang) ? lang : DEFAULT_LANG;
+  const segments = String(pathname ?? '').split('/').filter(Boolean);
+  const last = segments[segments.length - 1];
+  if (last === 'en' || last === 'ru') segments.pop();
+  segments.push(safe);
+  return `/${segments.join('/')}/`;
+}

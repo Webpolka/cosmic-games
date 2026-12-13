@@ -8,8 +8,10 @@ import {
   SUPPORTED_LANGS,
   TRANSLATIONS,
   t,
-  getStoredLang,
-  storeLang,
+  detectLang,
+  persistLang,
+  getPathLang,
+  pathForLang,
 } from './i18n.js';
 import { initStarfield } from './starfield.js';
 import { SmoothScroll } from './smooth-scroll.js';
@@ -35,9 +37,10 @@ function buildCard(game, lang) {
   const card = document.createElement('a');
   card.className = 'game-card';
   card.dataset.slug = game.id;
-  // Game link carries the landing's currently chosen language
-  // (?lang=ru / ?lang=en, or the /ru/ /en/ path segment for Cosmic
-  // Chess) — built from the game's own config URL.
+  // Game link carries the language active at the moment of the call,
+  // built from the game's own config URL (path segment for Cosmic
+  // Chess; query parameter still needed by the other games, which
+  // read only that — see buildGameUrl in games.config.js).
   card.href = buildGameUrl(game, lang);
   card.target = '_blank';
   card.rel = 'noopener';
@@ -145,7 +148,10 @@ function localizeCard(card, lang) {
 }
 
 // ---------- Language state (declared early: renderCards reads it) ----------
-let currentLang = getStoredLang();
+// Shared Cosmic routing: /en/ or /ru/ segment > stored choice
+// (cosmic-universe-lang, migrated from the legacy keys) > supported
+// browser language > EN. The query string never selects a language.
+let currentLang = detectLang();
 const reduceMotion = reduceMotionQuery;
 
 // ---------- Category filter + card rendering ----------
@@ -307,6 +313,7 @@ function applyLanguage(lang) {
   document.title = t(lang, 'meta.title');
   const metaDesc = document.getElementById('meta-description');
   if (metaDesc) metaDesc.content = t(lang, 'meta.description');
+  syncCanonical(lang);
 
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     el.textContent = t(lang, el.dataset.i18n);
@@ -331,13 +338,89 @@ function applyLanguage(lang) {
   }
 }
 
+// Canonical follows the visible language when the address carries a
+// segment; on the segment-less root it keeps the x-default (English)
+// form. Only the root copy of the page carries these tags today.
+let rootCanonicalHref = null;
+let rootOgUrl = null;
+try {
+  rootCanonicalHref =
+    document.querySelector('link[rel="canonical"]')?.getAttribute('href') ?? null;
+  rootOgUrl =
+    document.querySelector('meta[property="og:url"]')?.getAttribute('content') ?? null;
+} catch {
+  /* head tags may be unavailable */
+}
+
+function syncCanonical(lang) {
+  const canonical = document.querySelector('link[rel="canonical"]');
+  const ogUrl = document.querySelector('meta[property="og:url"]');
+  const segmentLang = getPathLang(window.location.pathname);
+  if (!segmentLang) {
+    if (canonical && rootCanonicalHref) canonical.href = rootCanonicalHref;
+    if (ogUrl && rootOgUrl) ogUrl.content = rootOgUrl;
+    return;
+  }
+  try {
+    const base = canonical?.href || rootCanonicalHref || window.location.href;
+    const url = new URL(base);
+    url.pathname = pathForLang(lang, url.pathname);
+    url.search = '';
+    url.hash = '';
+    if (canonical) canonical.href = url.href;
+    if (ogUrl) ogUrl.content = url.href;
+  } catch {
+    /* non-fatal: title/description still switch */
+  }
+}
+
+// Move the address to the language segment without a reload. The entry
+// being left is tagged (replaceState) with the previous language, so
+// Back to a segment-less root entry restores what was showing there.
+function syncLangUrl(next, previous) {
+  try {
+    const desired = pathForLang(next, window.location.pathname);
+    if (window.location.pathname === desired) {
+      if (window.history.state?.lang !== next) {
+        window.history.replaceState({ lang: next }, '', window.location.href);
+      }
+      return;
+    }
+    if (window.history.state?.lang !== previous) {
+      window.history.replaceState({ lang: previous }, '', window.location.href);
+    }
+    window.history.pushState({ lang: next }, '', desired);
+  } catch {
+    /* history may be unavailable; the in-place switch still applies */
+  }
+}
+
 document.querySelectorAll('[data-lang-btn]').forEach((btn) => {
   btn.addEventListener('click', () => {
     const lang = btn.dataset.langBtn;
-    if (lang === currentLang) return;
-    storeLang(lang);
+    if (!SUPPORTED_LANGS.includes(lang) || lang === currentLang) return;
+    const previous = currentLang;
+    persistLang(lang);
+    syncLangUrl(lang, previous);
     applyLanguage(lang);
   });
+});
+
+// Back/Forward: the address segment (or the language tagged on the
+// entry) names the language to show; no new entry is created here.
+window.addEventListener('popstate', (event) => {
+  const fromState = event.state?.lang;
+  const target =
+    typeof fromState === 'string' && SUPPORTED_LANGS.includes(fromState)
+      ? fromState
+      : (getPathLang(window.location.pathname) ??
+        detectLang());
+  if (target !== currentLang) {
+    persistLang(target);
+    applyLanguage(target);
+  } else {
+    persistLang(target);
+  }
 });
 
 applyLanguage(currentLang);
@@ -407,7 +490,12 @@ if (grid) {
         openDesktopNotice(card);
         return;
       }
-      card.href = buildGameUrl(game, currentLang);
+      // Rebuild from the language active at the moment of the click
+      // (URL segment wins, as in detectLang), never the load-time value.
+      card.href = buildGameUrl(
+        game,
+        getPathLang(window.location.pathname) ?? currentLang,
+      );
     },
     true
   );
