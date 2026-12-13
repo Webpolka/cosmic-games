@@ -27,19 +27,23 @@ export const CATEGORIES = [
 const GAME_LINK_LANGS = ['en', 'ru'];
 const GAME_LINK_DEFAULT_LANG = 'en';
 
-// How the language is passed to a game. Most games read the `lang`
-// query parameter; Cosmic Chess dropped `?lang=` support and now
-// uses a language path segment instead (`/en/` or `/ru/`), so its
-// entries build `.../cosmic-chess/<lang>/` with no query parameter.
+// How the language is passed to a game. Every Cosmic game now uses a
+// language path segment (`/en/` or `/ru/`) with no query parameter,
+// so every entry builds `.../<game>/<lang>/`.
 const GAME_LINK_LANG_MODES = {
+  'cosmic-arkanoid': 'path',
+  'cosmic-billiards': 'path',
   'cosmic-chess': 'path',
+  'cosmic-draughts': 'path',
+  'cosmic-tetris': 'path',
+  'cosmic-galaxy': 'path',
 };
 
-// Single place forming a game URL. For a 'query' game (the default)
-// it adds/updates the `lang` query param on the game's own config URL.
-// For a 'path' game (Cosmic Chess) it appends the language as a path
-// segment (`/<lang>/`) and drops any `lang` query param. Both preserve
-// any other query params and the hash fragment; searchParams.set()
+// Single place forming a game URL. For a 'path' game it appends the
+// language as a path segment (`/<lang>/`) and drops any `lang` query
+// param. The 'query' branch is kept only as a safe fallback and is
+// not used by any current game. Both preserve any other query params
+// and the hash fragment; searchParams.set()
 // guarantees no duplicate `lang` params, and the bare configured URL
 // is never mutated, so calling this repeatedly (e.g. on every language
 // switch) is idempotent. Only 'en'/'ru' are allowed — anything else
